@@ -223,6 +223,15 @@ describe("photo checks", () => {
     expect(issues[0].why).toContain("At 1/250s it isn't shake");
   });
 
+  it("is stricter on sharpness for photos measured from a small raw preview", () => {
+    // Shrinking a photo hides softness, so a score that passes at full size is soft at 1024px.
+    const stats = { ...measure(toRgba(base), W, H), sharpness: 0.9, smear: 0.05 };
+    const at = (long: number) =>
+      kinds(findIssues({ ...stats, width: long, height: Math.round((long * 2) / 3) }, camera));
+    expect(at(1600)).toEqual([]);
+    expect(at(1024)).toEqual(["focus:small"]);
+  });
+
   it("recognises camera shake by its one-way smear", () => {
     expect(kinds(check(toRgba(motionBlur(base, 5, 1, 0))))).toEqual(["shake:small"]);
     const issues = check(toRgba(motionBlur(base, 5, 0, 1)));

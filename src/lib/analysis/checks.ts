@@ -26,7 +26,14 @@ export type Issue = {
 const DARK = { bigMean: 45, bigTop: 110, smallMean: 75, smallP95: 180, greyTop: 170, greyMean: 140 };
 const BRIGHT = { bigClip: 0.25, bigMean: 200, smallClip: 0.06, smallMean: 175 };
 /** Sharpness is about 1 / blur width in pixels: sharp photos score 1 to 2+. */
-const SHARP = { big: 0.55, small: 0.8, smeared: 1.25, smearedBig: 0.9, night: 1.2 };
+const SHARP = { big: 0.55, small: 0.8, smeared: 1.25, smearedBig: 0.9, night: 1.2, smallPreview: 0.95 };
+/**
+ * Raw files are measured from the small preview inside them (1024px on the long edge for the Rebel
+ * XT's DNGs), and shrinking a photo hides softness. On 49 Rebel XT photos a photographer graded for sharpness
+ * (Nov 2026), 1024px previews of soft shots scored 0.81 to 0.95 and sharp ones 0.94 and up, while
+ * full-size 1600px photos keep the plain limit. Between the two sizes the limit slides.
+ */
+const PREVIEW = { full: 1600, small: 1024 };
 const SMEAR = { shake: 0.3, slow: 0.25, big: 0.45, alone: 0.45 };
 /**
  * Lights streaked the same way (see measureLights). Tuned on 52 iPhone photos (27 Night mode, Nov
@@ -152,8 +159,9 @@ function blur(s: ImageStats, meta?: PhotoMeta): Issue | undefined {
   // only for now: on a tripod, car light trails along a road would look the same.
   const streaked = phone && (s.lights ?? 0) >= STREAK.lights && (s.lightStreak ?? 0) >= STREAK.shake;
   // Shake can leave edges that run along it crisp, so a strong one-way smear counts on its own.
+  const softLimit = smallLimit(s);
   const blurry =
-    s.sharpness < SHARP.small ||
+    s.sharpness < softLimit ||
     (smeared && s.sharpness < SHARP.smeared) ||
     s.smear >= SMEAR.alone ||
     nightSoft ||
@@ -187,7 +195,7 @@ function blur(s: ImageStats, meta?: PhotoMeta): Issue | undefined {
       why.push(`At ${formatAperture(meta.fNumber)} only a thin slice of the scene can be sharp.`);
     }
   }
-  const limit = nightSoft ? SHARP.night : smeared ? SHARP.smeared : SHARP.small;
+  const limit = nightSoft ? SHARP.night : smeared ? SHARP.smeared : softLimit;
   return {
     kind: shake ? "shake" : "focus",
     severity: big ? "big" : "small",
@@ -273,6 +281,13 @@ export function handHeldLimit(meta?: PhotoMeta): number {
 /** The shutter speed a shake fix aims for: hand-holdable, and quick enough for people walking. */
 export function steadyShutter(meta?: PhotoMeta): number {
   return Math.min(handHeldLimit(meta), 1 / 125);
+}
+
+/** Sharpness below this is "a bit soft". Higher for photos measured from a small preview. */
+function smallLimit(s: ImageStats): number {
+  const edge = Math.max(s.width, s.height);
+  const t = Math.min(1, Math.max(0, (PREVIEW.full - edge) / (PREVIEW.full - PREVIEW.small)));
+  return SHARP.small + t * (SHARP.smallPreview - SHARP.small);
 }
 
 /** undefined when the shutter speed is unknown. */
