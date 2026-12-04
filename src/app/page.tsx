@@ -5,8 +5,11 @@ import { AddPhotosButton } from "@/components/AddPhotosButton";
 import { BottomNav } from "@/components/BottomNav";
 import { DeviceIcon } from "@/components/DeviceLabel";
 import { AddPhotoIcon } from "@/components/icons";
-import { PhotoThumb } from "@/components/PhotoThumb";
-import { usePhotos } from "@/components/PhotosProvider";
+import { IssueBadge } from "@/components/Issues";
+import { Logo } from "@/components/Logo";
+import { PhotoTile } from "@/components/PhotoTile";
+import { usePhotos, type Photo } from "@/components/PhotosProvider";
+import { findIssues, type Issue } from "@/lib/analysis/checks";
 import { KNOWN_DEVICES } from "@/lib/devices";
 
 export default function Home() {
@@ -15,43 +18,114 @@ export default function Home() {
 
   return (
     <>
-      <main className="flex grow flex-col gap-7 px-6 pt-14 pb-6 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:content-start md:gap-x-10 md:pt-10">
-        <h1 className="text-[26px] font-bold tracking-tight md:sr-only">Photo Coach</h1>
+      <main className="flex grow flex-col gap-6 pb-6 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:content-start md:gap-x-10 md:gap-y-7 md:px-4 md:pt-8">
+        <section className="sunset relative flex flex-col overflow-hidden px-6 pt-14 pb-7 md:row-span-3 md:min-h-[440px] md:justify-end md:rounded-[28px] md:p-10">
+          <SettingSun />
+          <Logo size={40} className="relative" />
+          <h1 className="relative mt-5 text-[32px] leading-[1.05] font-extrabold tracking-tight md:text-5xl">What should I change?</h1>
+          <p className="relative mt-2 text-[15px] text-ink/80 md:text-lg">Add a photo and see what to fix on your camera.</p>
+          <AddPhotosButton className="relative mt-6 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-card text-lg font-bold text-accent-ink shadow-[0_8px_20px_rgba(120,40,0,0.25)] hover:bg-bg md:max-w-sm">
+            <AddPhotoIcon size={24} />
+            Add a photo
+          </AddPhotosButton>
+          <span className="relative mt-3 hidden text-sm text-ink/75 md:block">or drop photos anywhere on the page</span>
+        </section>
 
-        <AddPhotosButton className="flex h-56 flex-col items-center justify-center gap-3 rounded-3xl bg-accent text-on-accent hover:bg-accent-ink md:row-span-2 md:h-[420px]">
-          <AddPhotoIcon size={48} />
-          <span className="text-[22px] font-bold">Add a photo</span>
-          <span className="hidden text-sm opacity-85 md:block">or drop photos here</span>
-        </AddPhotosButton>
+        {recent.length > 0 && (
+          <section className="flex flex-col gap-2.5">
+            <Heading href="/library">Recent</Heading>
+            <ul className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto px-6 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+              {recent.map((p) => (
+                <li key={p.id} className="shrink-0 snap-start scroll-ml-6">
+                  <PhotoTile photo={p} className="aspect-[3/4] w-32 rounded-2xl md:aspect-square md:w-full" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <CommonFix photos={photos} />
 
         <section className="flex flex-col gap-2.5">
-          <h2 className="text-sm font-medium text-muted">My cameras</h2>
-          <ul className="flex flex-wrap gap-2">
+          <Heading>My cameras</Heading>
+          <ul className="flex flex-wrap gap-2 px-6 md:px-0">
             {KNOWN_DEVICES.map((d) => (
-              <li key={d.id} className="flex min-h-11 items-center gap-2 rounded-full bg-surface px-3.5 text-[15px]">
+              <li key={d.id} className="flex min-h-10 items-center gap-2 rounded-full border border-card-line bg-card px-3.5 text-[15px]">
                 <DeviceIcon device={{ ...d, supported: true }} size={18} />
                 {d.name}
               </li>
             ))}
           </ul>
         </section>
-
-        {recent.length > 0 && (
-          <section className="flex flex-col gap-2.5">
-            <h2 className="text-sm font-medium text-muted">Recent</h2>
-            <ul className="grid grid-cols-3 gap-2">
-              {recent.map((p, i) => (
-                <li key={p.id} className={i >= 3 ? "hidden md:block" : undefined}>
-                  <Link href={`/photo/${p.id}`} aria-label={p.fileName} className="block overflow-hidden rounded-2xl">
-                    <PhotoThumb photo={p} className="aspect-square w-full" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </main>
       <BottomNav current="/" />
     </>
   );
 }
+
+/** A big low sun sinking behind the horizon, drawn faintly behind the Home band's top right. */
+function SettingSun() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 200 120" className="pointer-events-none absolute -top-2 -right-10 w-56 opacity-60 md:top-6 md:right-6 md:w-[46%]">
+      <g stroke="#fff6e8" strokeWidth="3" strokeLinecap="round" opacity="0.7">
+        {[-60, -35, -12, 12, 35, 60].map((a) => {
+          const r = (a * Math.PI) / 180;
+          return <line key={a} x1={100 + Math.sin(r) * 62} y1={100 - Math.cos(r) * 62} x2={100 + Math.sin(r) * 84} y2={100 - Math.cos(r) * 84} />;
+        })}
+      </g>
+      <path d="M48 100a52 52 0 0 1 104 0z" fill="#fff6e8" opacity="0.85" />
+      <path d="M20 100h160M44 110h112M70 118h60" stroke="#fff6e8" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+    </svg>
+  );
+}
+
+function Heading({ children, href }: { children: React.ReactNode; href?: string }) {
+  return (
+    <div className="flex items-baseline justify-between px-6 md:px-0">
+      <h2 className="text-sm font-bold text-muted">{children}</h2>
+      {href && (
+        <Link href={href} className="text-sm font-medium text-accent-ink">
+          See all
+        </Link>
+      )}
+    </div>
+  );
+}
+
+const STRIP = 10;
+
+/** The problem that comes up most in recent photos, with a dot per photo showing where it came up. */
+function CommonFix({ photos }: { photos: Photo[] }) {
+  const checked = photos.filter((p) => p.stats).slice(0, STRIP);
+  const found = checked.map((p) => (p.stats ? findIssues(p.stats, p.meta) : []));
+  const counts = new Map<Issue["kind"], { n: number; issue: Issue }>();
+  for (const issues of found) {
+    for (const issue of issues) {
+      const c = counts.get(issue.kind);
+      counts.set(issue.kind, { n: (c?.n ?? 0) + 1, issue: c?.issue ?? issue });
+    }
+  }
+  const top = [...counts.values()].sort((a, b) => b.n - a.n)[0];
+  if (!top || checked.length < 2) return null;
+
+  return (
+    <section className="flex flex-col gap-2.5">
+      <Heading>Your most common fix</Heading>
+      <div className="mx-6 flex items-center gap-3 rounded-[20px] bg-surface p-3.5 md:mx-0">
+        <IssueBadge kind={top.issue.kind} tone="big" size={40} />
+        <div className="flex min-w-0 grow flex-col">
+          <span className="font-bold">{top.issue.title}</span>
+          <span className="text-sm text-muted">
+            {top.n} of your last {checked.length} photos
+          </span>
+        </div>
+        <ul aria-hidden="true" className="hidden shrink-0 gap-1 min-[400px]:flex">
+          {found.map((issues, i) => (
+            <li key={i} className={`size-2 rounded-full ${issues.some((x) => x.kind === top.issue.kind) ? "bg-warn" : "bg-line"}`} />
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+

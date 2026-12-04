@@ -23,9 +23,23 @@ const ICONS: Record<IssueKind | "good", string> = {
 
 const BADGE = { big: "bg-warn", small: "bg-info", good: "bg-good" };
 
-export function IssueBadge({ kind, tone, size = 32 }: { kind: IssueKind | "good"; tone: keyof typeof BADGE; size?: number }) {
+export function IssueBadge({
+  kind,
+  tone,
+  size = 32,
+  ring = false,
+}: {
+  kind: IssueKind | "good";
+  tone: keyof typeof BADGE;
+  size?: number;
+  /** A thin outline in the background colour, for badges that overlap each other or a photo. */
+  ring?: boolean;
+}) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full ${BADGE[tone]}`} style={{ width: size, height: size }}>
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-full ${BADGE[tone]} ${ring ? "ring-2 ring-card" : ""}`}
+      style={{ width: size, height: size }}
+    >
       <svg
         aria-hidden="true"
         width={size * 0.56}
@@ -64,7 +78,7 @@ export function AreaOverlay({ stats, area }: { stats: ImageStats; area: number[]
             y={y}
             width={Math.min(tile, stats.width - x)}
             height={Math.min(tile, stats.height - y)}
-            fill="rgba(245,165,36,0.45)"
+            fill="rgba(245,165,36,0.3)"
           />
         );
       })}
@@ -72,26 +86,26 @@ export function AreaOverlay({ stats, area }: { stats: ImageStats; area: number[]
   );
 }
 
-/** A row of small problem badges, for lists of photos. */
+/** "Looks good", or the biggest problem's name, for labelling a photo in a list. */
+export function verdictOf(issues: Issue[]): string {
+  if (issues.length === 0) return "Looks good";
+  return issues.length > 1 ? `${issues[0].title} +${issues.length - 1}` : issues[0].title;
+}
+
+/** Small problem badges and the verdict in words, for lists of photos. */
 export function IssueSummary({ photo }: { photo: Photo }) {
   const issues = usePhotoIssues(photo);
   if (!issues) return null;
-  if (issues.length === 0) {
-    return (
-      <span className="flex items-center gap-1.5 text-sm">
-        <IssueBadge kind="good" tone="good" size={22} />
-        Looks good
-      </span>
-    );
-  }
   return (
-    <ul aria-label="Problems" className="flex flex-wrap gap-1">
-      {issues.map((i) => (
-        <li key={i.kind} title={i.title}>
-          <IssueBadge kind={i.kind} tone={i.severity} size={22} />
-          <span className="sr-only">{i.title}</span>
-        </li>
-      ))}
-    </ul>
+    <span className="flex items-center gap-2 text-sm font-medium">
+      <span className="flex -space-x-1">
+        {issues.length === 0 ? (
+          <IssueBadge kind="good" tone="good" size={22} />
+        ) : (
+          issues.map((i) => <IssueBadge key={i.kind} kind={i.kind} tone={i.severity} size={22} ring />)
+        )}
+      </span>
+      {verdictOf(issues)}
+    </span>
   );
 }

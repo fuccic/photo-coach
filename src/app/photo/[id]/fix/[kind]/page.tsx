@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { DeviceLabel } from "@/components/DeviceLabel";
 import { ChangeLines, DeviceDiagram, useFix } from "@/components/Fix";
-import { usePhotoIssues } from "@/components/Issues";
+import { BackIcon, NextIcon } from "@/components/icons";
+import { IssueBadge, usePhotoIssues } from "@/components/Issues";
 import { usePhotos } from "@/components/PhotosProvider";
 import { TopBar } from "@/components/TopBar";
 import { stepsFor } from "@/lib/fixes/steps";
@@ -21,7 +22,8 @@ function FixSteps({ id, kind }: { id: string; kind: string }) {
   const issues = usePhotoIssues(photo);
   const issue = issues?.find((i) => i.kind === kind);
   const solved = useFix(photo, issue, issues);
-  const [done, setDone] = useState<boolean[]>([]);
+  // One step at a time; steps.length means every step is done.
+  const [at, setAt] = useState(0);
   const back = `/photo/${id}`;
 
   if (!photo || !solved) {
@@ -43,86 +45,112 @@ function FixSteps({ id, kind }: { id: string; kind: string }) {
   const { fix, guide } = solved;
   const device = photo.meta?.device;
   const steps = stepsFor(fix, guide, photo.meta?.mode);
-  const current = steps.findIndex((_, i) => !done[i]);
-  const allDone = current === -1;
+  const allDone = at >= steps.length;
+  const step = allDone ? undefined : steps[at];
   const assumed = steps.some((s) => s.assumed);
-  const toggle = (i: number) => setDone((d) => Object.assign([...d], { [i]: !d[i] }));
+  const last = at === steps.length - 1;
 
   return (
-    <>
-      <TopBar back={back}>
-        <DeviceLabel device={device} className="text-[15px] text-muted" />
-      </TopBar>
+    <main className="flex grow flex-col pb-8 md:px-4 md:pt-6">
+      <header className="sunset-soft flex flex-col gap-2 px-3 pt-10 pb-5 md:rounded-[24px] md:px-6 md:pt-4">
+        <div className="flex items-center gap-1">
+          <Link href={back} aria-label="Back" className="flex size-11 items-center justify-center">
+            <BackIcon />
+          </Link>
+          <DeviceLabel device={device} className="text-[15px] font-medium" />
+        </div>
+        <div className="px-3">
+          <ChangeLines fix={fix} size="lg" onSun />
+        </div>
+      </header>
 
-      <main className="flex grow flex-col gap-5 px-4 pb-8 md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)] md:items-start md:gap-8">
-        <div className="flex flex-col gap-4">
-          <div className="px-2">
-            <ChangeLines fix={fix} size="lg" />
+      <div className="flex grow flex-col gap-5 px-4 pt-4 md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)] md:items-start md:gap-8 md:px-0 md:pt-6">
+        {guide.diagram && (
+          <div className="rounded-[20px] border border-card-line bg-card px-3 pt-4 pb-3">
+            <DeviceDiagram
+              diagram={guide.diagram}
+              active={step?.control}
+              label={`${device?.name ?? "Device"} with the control for the current step highlighted`}
+            />
           </div>
-          {guide.diagram && (
-            <div className="rounded-[20px] bg-surface px-3 pt-4 pb-3">
-              <DeviceDiagram
-                diagram={guide.diagram}
-                active={allDone ? undefined : steps[current].control}
-                label={`${device?.name ?? "Device"} with the control for the current step highlighted`}
-              />
+        )}
+
+        <div className="flex grow flex-col gap-4">
+          {steps.length > 1 && (
+            <ol aria-label="Steps" className="flex gap-1.5">
+              {steps.map((s, i) => (
+                <li key={i} className="flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setAt(i)}
+                    aria-label={`Step ${i + 1}: ${s.text}`}
+                    aria-current={i === at ? "step" : undefined}
+                    className="flex h-6 w-full items-center"
+                  >
+                    <span className={`h-1.5 w-full rounded-full ${i <= at ? "bg-accent" : "bg-line"}`} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {step ? (
+            <div aria-live="polite" className="flex flex-col gap-1.5 px-1">
+              <p className="text-[26px] leading-tight font-extrabold tracking-tight">
+                {step.text}
+                {step.assumed && (
+                  <span aria-label="not yet checked on this model" className="text-muted">
+                    *
+                  </span>
+                )}
+              </p>
+              <p className="text-sm text-muted">
+                Step {at + 1} of {steps.length}
+                {!last && ` · Next: ${steps[at + 1].text}`}
+              </p>
+            </div>
+          ) : (
+            <div aria-live="polite" className="flex items-center gap-3 px-1">
+              <IssueBadge kind="good" tone="good" size={44} />
+              <p className="text-[26px] leading-tight font-extrabold tracking-tight">All set. Take it again.</p>
             </div>
           )}
-        </div>
-
-        <div className="flex flex-col gap-4 md:pt-2">
-          <ol aria-label="Steps" className="flex flex-col gap-1.5 px-2">
-            {steps.map((s, i) => (
-              <li key={i}>
-                <button
-                  type="button"
-                  onClick={() => toggle(i)}
-                  aria-pressed={!!done[i]}
-                  className="flex min-h-[52px] w-full items-center gap-3.5 py-1.5 text-left"
-                >
-                  <span
-                    className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-[15px] font-bold ${
-                      done[i] ? "border-good bg-good text-[#121826]" : i === current ? "border-accent" : "border-line"
-                    }`}
-                  >
-                    {done[i] ? <Tick /> : i + 1}
-                  </span>
-                  <span className={`text-lg font-medium ${done[i] ? "text-muted line-through decoration-1" : ""}`}>
-                    {s.text}
-                    {s.assumed && (
-                      <span aria-label="not yet checked on this model" className="text-muted">
-                        *
-                      </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
 
           {fix.tradeOff && <p className="rounded-2xl bg-info/30 px-4 py-3 text-[15px]">{fix.tradeOff}</p>}
 
-          <Link
-            href={allDone ? "/" : back}
-            className="flex min-h-14 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-on-accent"
-          >
-            {allDone ? "Take a new photo" : "Done"}
-          </Link>
+          <div className="mt-auto flex gap-2 pt-2 md:mt-2">
+            {at > 0 && (
+              <button
+                type="button"
+                onClick={() => setAt(at - 1)}
+                className="flex min-h-14 items-center justify-center gap-1 rounded-2xl border border-card-line bg-card px-4 text-lg font-medium"
+              >
+                <BackIcon size={20} />
+                Back
+              </button>
+            )}
+            {allDone ? (
+              <Link href="/" className="flex min-h-14 grow items-center justify-center rounded-2xl bg-accent text-lg font-bold text-on-accent hover:bg-accent-ink">
+                Take a new photo
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAt(at + 1)}
+                className="flex min-h-14 grow items-center justify-center gap-1 rounded-2xl bg-accent text-lg font-bold text-on-accent hover:bg-accent-ink"
+              >
+                {last ? "Done" : "Next step"}
+                {!last && <NextIcon size={20} />}
+              </button>
+            )}
+          </div>
 
-          <p className="px-2 text-xs text-muted">
+          <p className="px-1 text-xs text-muted">
             {assumed ? `* ${guide.assumedNote ?? `From older models, not yet checked on the ${device?.name}.`} ` : ""}
             {guide.source}
           </p>
         </div>
-      </main>
-    </>
-  );
-}
-
-function Tick() {
-  return (
-    <svg aria-label="Done" role="img" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12l5 5 9-10" />
-    </svg>
+      </div>
+    </main>
   );
 }

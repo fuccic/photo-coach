@@ -20,7 +20,7 @@ export default function Upload() {
       <TopBar
         back="/"
         right={
-          <AddPhotosButton label="Add more photos" className="flex size-11 md:hidden items-center justify-center rounded-full bg-surface">
+          <AddPhotosButton label="Add more photos" className="flex size-11 items-center justify-center rounded-full bg-surface md:hidden">
             <PlusIcon />
           </AddPhotosButton>
         }
@@ -36,7 +36,7 @@ export default function Upload() {
           </AddPhotosButton>
         )}
         {batch.map((p) => (
-          <article key={p.id} className="flex items-center gap-3.5 rounded-[18px] bg-surface p-3">
+          <article key={p.id} className="flex items-center gap-3.5 rounded-[20px] border border-card-line bg-card p-3">
             <PhotoThumb photo={p} className="size-21 shrink-0 rounded-xl" />
             <div className="flex min-w-0 grow flex-col gap-2">
               <DeviceLabel device={p.meta?.device} className="text-[13px] text-muted" />
@@ -57,11 +57,11 @@ export default function Upload() {
       </main>
 
       {batch.length > 0 && (
-        <div className="sticky bottom-0 bg-bg px-6 pt-2 pb-8 md:static md:flex md:justify-end">
+        <div className="sticky bottom-0 bg-linear-to-t from-bg from-70% to-transparent px-6 pt-6 pb-8 md:static md:flex md:justify-end md:pt-2">
           <Link
             href={`/photo/${batch[0].id}`}
             aria-disabled={reading}
-            className={`flex min-h-14 items-center justify-center rounded-2xl hover:bg-accent-ink md:w-72 bg-accent text-lg font-bold text-on-accent ${reading ? "pointer-events-none opacity-60" : ""}`}
+            className={`flex min-h-14 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-on-accent shadow-[0_8px_20px_rgba(120,40,0,0.2)] hover:bg-accent-ink md:w-72 ${reading ? "pointer-events-none opacity-60" : ""}`}
           >
             Review
           </Link>

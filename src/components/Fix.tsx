@@ -21,10 +21,13 @@ export function useFix(
 }
 
 /** "ISO 100 → 800", one line per change, or the goal when there's nothing to dial in. */
-export function ChangeLines({ fix, size = "md" }: { fix: Fix; size?: "md" | "lg" }) {
+export function ChangeLines({ fix, size = "md", onSun = false }: { fix: Fix; size?: "md" | "lg"; onSun?: boolean }) {
   const text = size === "lg" ? "text-[28px]" : "text-[22px]";
+  // On the sunset band the accent colour is too close to the background, so the new value is set in ink.
+  const toClass = onSun ? "font-bold text-ink" : "font-medium text-accent-ink";
+  const fromClass = onSun ? "text-ink/65" : "text-muted";
   if (fix.changes.length === 0) {
-    return <p className={`${text} leading-tight font-bold`}>{fix.goal}</p>;
+    return <p className={`${text} leading-tight font-extrabold tracking-tight`}>{fix.goal}</p>;
   }
   return (
     <ul aria-label="Change" className={`flex flex-col gap-1 font-mono ${text}`}>
@@ -32,9 +35,9 @@ export function ChangeLines({ fix, size = "md" }: { fix: Fix; size?: "md" | "lg"
         const { from, to } = formatChange(c);
         return (
           <li key={c.setting} className="flex flex-wrap items-center gap-x-2.5">
-            {from && <span className="text-muted">{from}</span>}
+            {from && <span className={fromClass}>{from}</span>}
             {from && <Arrow />}
-            <span className="font-medium text-accent-ink">{to}</span>
+            <span className={toClass}>{to}</span>
           </li>
         );
       })}

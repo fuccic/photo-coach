@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { DeviceLabel } from "@/components/DeviceLabel";
+import { DeviceIcon } from "@/components/DeviceLabel";
 import { ChangeLines, useFix } from "@/components/Fix";
 import { AreaIcon, BackIcon, NextIcon, TrashIcon } from "@/components/icons";
 import { AreaOverlay, IssueBadge, usePhotoIssues } from "@/components/Issues";
@@ -49,7 +49,6 @@ function Review({ id }: { id: string }) {
   const issues = usePhotoIssues(photo);
   const [picked, setPicked] = useState(0);
   const [showArea, setShowArea] = useState(false);
-  const [showWhy, setShowWhy] = useState(false);
 
   if (!photo) {
     if (!ready) return <Loading />;
@@ -84,16 +83,36 @@ function Review({ id }: { id: string }) {
         { label: "Focal length", value: formatFocal(meta.focalLength35 ?? meta.focalLength) },
         { label: "Mode", value: modeName(meta) },
         { label: "Exposure", value: formatExposureComp(meta.exposureComp) },
-        { label: "Flash", value: meta.flashFired === undefined ? undefined : meta.flashFired ? "On" : "Off" },
+        { label: "Flash", value: meta.flashFired === undefined ? undefined : meta.flashFired ? "Flash on" : "Flash off" },
       ].filter((d) => d.value)
     : [];
 
+  const facts = [meta?.device?.name ?? (meta ? "Unknown camera" : undefined), ...details.map((d) => d.value)].filter(Boolean);
+
   return (
-    <>
-      <TopBar
-        back={back}
-        right={
-          <div className="flex items-center">
+    <main className="flex grow flex-col md:grid md:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] md:items-start md:gap-8 md:px-4 md:pt-6 md:pb-8">
+      <div
+        // On phones the photo box takes the photo's own shape (plus room for the bar and chips), up to 58% of the screen.
+        style={photo.stats ? ({ "--fit-h": `calc(min(100vw, 480px) * ${(photo.stats.height / photo.stats.width).toFixed(3)} + 6.25rem)` } as React.CSSProperties) : undefined}
+        className="relative h-[min(58dvh,var(--fit-h,58dvh))] min-h-[300px] overflow-hidden bg-[#1a1916] md:h-[calc(100dvh-8rem)] md:min-h-[420px] md:rounded-[24px]">
+        {/* The same photo, blurred, fills the space around it instead of black bars. */}
+        {photo.previewUrl && <PhotoThumb photo={photo} className="absolute inset-0 size-full scale-110 opacity-60 blur-2xl" />}
+        <div className="absolute inset-x-0 top-11 bottom-14 md:inset-y-16">
+          <PhotoThumb photo={photo} fit="contain" className="size-full" />
+          {showArea && selected && photo.stats && <AreaOverlay stats={photo.stats} area={selected.area} />}
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/50 via-transparent via-25% to-black/40" />
+
+        <header className="absolute inset-x-0 top-0 flex items-center gap-1 px-2 pt-10 text-white md:pt-3">
+          <Link href={back} aria-label="Back" className="flex size-11 items-center justify-center">
+            <BackIcon />
+          </Link>
+          {sequence.length > 1 && (
+            <span className="text-[15px] font-medium">
+              {index + 1} of {sequence.length}
+            </span>
+          )}
+          <div className="ml-auto flex items-center">
             {sequence.length > 1 && (
               <>
                 <PagerLink id={prev} label="Previous photo">
@@ -106,79 +125,57 @@ function Review({ id }: { id: string }) {
             )}
             <DeleteButton onDelete={remove} />
           </div>
-        }
-      >
-        {sequence.length > 1 && (
-          <span className="text-[15px] text-muted">
-            {index + 1} of {sequence.length}
-          </span>
-        )}
-      </TopBar>
+        </header>
 
-      <main className="flex grow flex-col gap-4 px-4 pb-8 md:grid md:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)] md:items-start md:gap-8">
-        <div className="relative overflow-hidden rounded-[20px] bg-[#1a1916]">
-          <PhotoThumb photo={photo} fit="contain" className="h-[min(60vh,420px)] w-full md:h-[calc(100dvh-14rem)] md:min-h-[360px]" />
-          {showArea && selected && photo.stats && <AreaOverlay stats={photo.stats} area={selected.area} />}
+        <div className="absolute inset-x-3 bottom-8 flex items-end justify-between gap-2 md:bottom-3">
+          {meta?.hasSettings ? <SettingChips meta={meta} tone="overlay" /> : <span />}
           {selected && selected.area.length > 0 && (
             <button
               type="button"
               onClick={() => setShowArea(!showArea)}
               aria-label="Show problem area"
               aria-pressed={showArea}
-              className={`absolute top-3 right-3 flex size-11 items-center justify-center rounded-full text-white ${showArea ? "bg-accent" : "bg-black/55"}`}
+              className={`flex size-11 shrink-0 items-center justify-center rounded-full text-white backdrop-blur ${showArea ? "bg-accent" : "bg-black/55"}`}
             >
               <AreaIcon />
             </button>
           )}
-          {meta?.hasSettings && (
-            <div className="absolute bottom-3 left-3">
-              <SettingChips meta={meta} tone="overlay" />
-            </div>
-          )}
         </div>
+      </div>
 
-        <div className="flex flex-col gap-4 md:sticky md:top-20">
-          <Problems
-            photo={photo}
-            issues={issues}
-            picked={picked}
-            onPick={(i) => {
-              setPicked(i);
-              setShowWhy(false);
-              setShowArea(false);
-            }}
-            showWhy={showWhy}
-            onToggleWhy={() => setShowWhy(!showWhy)}
-          />
+      <div className="relative -mt-5 flex grow flex-col gap-4 rounded-t-[24px] bg-bg px-4 pt-2.5 pb-8 md:sticky md:top-20 md:mt-0 md:grow-0 md:rounded-[24px] md:border md:border-card-line md:bg-card md:p-5">
+        <span aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-line md:hidden" />
+        <Problems
+          photo={photo}
+          issues={issues}
+          picked={picked}
+          onPick={(i) => {
+            setPicked(i);
+            setShowArea(false);
+          }}
+        />
 
-          <div className="flex flex-col gap-1 px-1">
-            <DeviceLabel device={meta?.device} className="text-[15px] font-medium" />
-            {meta?.lens && <span className="truncate text-sm text-muted">{meta.lens}</span>}
+        {photo.unsaved && (
+          <p className="rounded-[18px] bg-warn/25 p-4 text-[15px]">Not saved: this browser is out of space. It will be gone when you close the tab.</p>
+        )}
+
+        {meta && !meta.hasSettings && (
+          <p className="rounded-[18px] bg-warn/25 p-4 text-[15px]">
+            No camera settings in this file. Messaging apps often remove them, so try the original photo.
+          </p>
+        )}
+
+        {facts.length > 0 && (
+          <div className="flex flex-col gap-1 border-t border-card-line px-1 pt-3 text-sm text-muted">
+            <span className="flex items-center gap-1.5 text-[15px] font-medium text-ink">
+              <DeviceIcon device={meta?.device} size={16} />
+              {facts.join(" · ")}
+            </span>
+            {meta?.lens && <span className="truncate">{meta.lens}</span>}
           </div>
-
-          {photo.unsaved && (
-            <p className="rounded-[18px] bg-warn/25 p-4 text-[15px]">Not saved: this browser is out of space. It will be gone when you close the tab.</p>
-          )}
-
-          {meta && !meta.hasSettings && (
-            <p className="rounded-[18px] bg-warn/25 p-4 text-[15px]">
-              No camera settings in this file. Messaging apps often remove them, so try the original photo.
-            </p>
-          )}
-
-          {details.length > 0 && (
-            <dl className="grid grid-cols-2 gap-2">
-              {details.map((d) => (
-                <div key={d.label} className="rounded-2xl bg-surface px-4 py-3">
-                  <dt className="text-xs text-muted">{d.label}</dt>
-                  <dd className="font-mono text-lg">{d.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      </main>
-    </>
+        )}
+      </div>
+    </main>
   );
 }
 
@@ -217,7 +214,7 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 function PagerLink({ id, label, children }: { id?: string; label: string; children: React.ReactNode }) {
   if (!id) {
     return (
-      <span aria-hidden="true" className="flex size-11 items-center justify-center text-line">
+      <span aria-hidden="true" className="flex size-11 items-center justify-center opacity-35">
         {children}
       </span>
     );
@@ -229,31 +226,25 @@ function PagerLink({ id, label, children }: { id?: string; label: string; childr
   );
 }
 
-const TILE = "flex min-h-24 flex-col items-start gap-2 rounded-2xl border-2 bg-surface p-3 text-left";
-
 function Problems({
   photo,
   issues,
   picked,
   onPick,
-  showWhy,
-  onToggleWhy,
 }: {
   photo: Photo;
   issues: ReturnType<typeof usePhotoIssues>;
   picked: number;
   onPick: (i: number) => void;
-  showWhy: boolean;
-  onToggleWhy: () => void;
 }) {
   const selected = issues ? (issues[picked] ?? issues[0]) : undefined;
   const solved = useFix(photo, selected, issues);
 
   if (issues === undefined) {
     return (
-      <div className={`${TILE} border-transparent`} role="status">
+      <div className="flex items-center gap-3 py-2" role="status">
         <span className="size-8 animate-spin rounded-full border-3 border-line border-t-accent" aria-hidden="true" />
-        <span className="font-bold">Checking…</span>
+        <span className="text-lg font-bold">Checking…</span>
       </div>
     );
   }
@@ -270,50 +261,51 @@ function Problems({
   }
   if (!selected) {
     return (
-      <div className={`${TILE} border-transparent`}>
-        <IssueBadge kind="good" tone="good" />
-        <span className="text-[15px] font-bold">Looks good</span>
+      <div className="flex items-center gap-3 py-1">
+        <IssueBadge kind="good" tone="good" size={44} />
+        <div className="flex flex-col">
+          <span className="text-2xl font-extrabold tracking-tight">Looks good</span>
+          <span className="text-[15px] text-muted">Nothing to change on this one.</span>
+        </div>
       </div>
     );
   }
 
   return (
     <section aria-label="Problems" className="flex flex-col gap-3">
-      <div className="grid grid-cols-3 gap-2">
-        {issues.map((issue, i) => (
-          <button
-            key={issue.kind}
-            type="button"
-            onClick={() => onPick(i)}
-            aria-pressed={issue === selected}
-            className={`${TILE} ${issue === selected ? "border-accent" : "border-transparent"}`}
-          >
-            <IssueBadge kind={issue.kind} tone={issue.severity} />
-            <span className="text-[15px] leading-tight font-bold">{issue.title}</span>
-          </button>
-        ))}
+      <div className="flex gap-2">
+        {issues.map((issue, i) => {
+          const on = issue === selected;
+          return (
+            <button
+              key={issue.kind}
+              type="button"
+              onClick={() => onPick(i)}
+              aria-pressed={on}
+              className={`flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-2xl px-2.5 text-left text-[15px] leading-tight font-bold ${
+                on ? "bg-ink text-bg" : "bg-surface text-ink"
+              }`}
+            >
+              <IssueBadge kind={issue.kind} tone={issue.severity} size={26} />
+              <span className="min-w-0">{issue.title}</span>
+            </button>
+          );
+        })}
       </div>
-      <div className="flex flex-col gap-3 rounded-[18px] bg-surface p-4">
-        <span className="font-mono text-sm text-muted uppercase">{selected.severity === "big" ? "Big problem" : "Small problem"}</span>
-        {solved && <ChangeLines fix={solved.fix} />}
-        <div className="flex gap-2">
-          <Link
-            href={`/photo/${photo.id}/fix/${selected.kind}`}
-            className="flex min-h-12 grow items-center justify-center rounded-[14px] bg-accent text-base font-bold text-on-accent"
-          >
-            Show me how
-          </Link>
-          <button
-            type="button"
-            onClick={onToggleWhy}
-            aria-expanded={showWhy}
-            className="min-h-12 rounded-[14px] border border-line px-4 text-base"
-          >
-            Why?
-          </button>
-        </div>
-        {showWhy && <p className="text-[15px] leading-snug text-muted">{selected.why}</p>}
+      <div className="flex flex-col gap-1.5 px-1 pt-1">
+        {solved && <ChangeLines fix={solved.fix} size="lg" />}
+        <p className="text-[15px] leading-snug text-muted">
+          <span className="font-medium text-ink">{selected.severity === "big" ? "Big problem. " : "Small problem. "}</span>
+          {selected.why}
+        </p>
       </div>
+      <Link
+        href={`/photo/${photo.id}/fix/${selected.kind}`}
+        className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-bold text-on-accent hover:bg-accent-ink"
+      >
+        Show me how
+        <NextIcon size={20} />
+      </Link>
     </section>
   );
 }
