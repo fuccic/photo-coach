@@ -6,7 +6,7 @@ import { useState } from "react";
 import { DeviceLabel } from "@/components/DeviceLabel";
 import { ChangeLines, DeviceDiagram, useFix } from "@/components/Fix";
 import { BackIcon, NextIcon } from "@/components/icons";
-import { IssueBadge, usePhotoIssues } from "@/components/Issues";
+import { IssueBadge, usePhotoIssues, usePhotoTip } from "@/components/Issues";
 import { usePhotos } from "@/components/PhotosProvider";
 import { PhotoThumb } from "@/components/PhotoThumb";
 import { TopBar } from "@/components/TopBar";
@@ -21,7 +21,8 @@ function FixSteps({ id, kind }: { id: string; kind: string }) {
   const { photos, ready } = usePhotos();
   const photo = photos.find((p) => p.id === id);
   const issues = usePhotoIssues(photo);
-  const issue = issues?.find((i) => i.kind === kind);
+  const tip = usePhotoTip(photo);
+  const issue = issues?.find((i) => i.kind === kind) ?? (tip?.kind === kind ? tip : undefined);
   const solved = useFix(photo, issue, issues);
   // One step at a time; steps.length means every step is done.
   const [at, setAt] = useState(0);

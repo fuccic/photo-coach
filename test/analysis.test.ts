@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findIssues } from "@/lib/analysis/checks";
+import { findIssues, findTip } from "@/lib/analysis/checks";
 import { faceDetail, type FaceStats } from "@/lib/analysis/faces";
 import { measure } from "@/lib/analysis/measure";
 import { identifyDevice } from "@/lib/devices";
@@ -308,6 +308,24 @@ describe("photo checks", () => {
     expect(issues[0].why).toContain("ISO 6400 is high");
     expect(kinds(check(toRgba(base, 4), { ...camera, iso: 3200 }))).toEqual(["grain:small"]);
     expect(check(grainy, camera)).toEqual([]);
+  });
+
+  it("tips a lower ISO on a Rebel XT at ISO 400 in good light, without calling it a problem", () => {
+    const rebel = { ...camera, device: identifyDevice("Canon", "Canon EOS DIGITAL REBEL XT"), focalLength: 28 };
+    const tip = (rgba: Uint8ClampedArray, meta: PhotoMeta) => findTip(measure(rgba, W, H), meta);
+    const clean = toRgba(base);
+    // "3rd Review-2": 1/100s, f/13, ISO 400, 28mm in daylight. The preview hides the grain.
+    const daylight = { ...rebel, iso: 400, exposureTime: 1 / 100 };
+    expect(check(clean, daylight)).toEqual([]);
+    expect(tip(clean, daylight)).toMatchObject({ kind: "grain", title: "Lower ISO next time" });
+    expect(tip(clean, daylight)?.why).toContain("ISO 400");
+    // Low ISO, too little light to slow down, flash, or a camera without the note: no tip.
+    expect(tip(clean, { ...rebel, iso: 200, exposureTime: 1 / 100 })).toBeUndefined();
+    expect(tip(clean, { ...rebel, iso: 400, exposureTime: 1 / 60 })).toBeUndefined();
+    expect(tip(clean, { ...daylight, flashFired: true })).toBeUndefined();
+    expect(tip(clean, { ...camera, iso: 400, exposureTime: 1 / 100 })).toBeUndefined();
+    // A photo with a problem gets its fix instead.
+    expect(tip(toRgba(expose(base, -3.5)), daylight)).toBeUndefined();
   });
 
   it("puts big problems first and links grain to darkness", () => {

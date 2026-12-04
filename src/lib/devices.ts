@@ -11,21 +11,27 @@ export type Device = {
   supported: boolean;
 };
 
-type KnownDevice = Omit<Device, "supported"> & Pick<Model, "match" | "stabilized" | "cropFactor">;
+type KnownDevice = Omit<Device, "supported"> & Pick<Model, "match" | "stabilized" | "cropFactor" | "grainIso">;
 
 // One per model file in lib/instructions, so a supported device always has a guide.
-export const KNOWN_DEVICES: KnownDevice[] = MODELS.map(({ name, match, stabilized, cropFactor, guide }) => ({
+export const KNOWN_DEVICES: KnownDevice[] = MODELS.map(({ name, match, stabilized, cropFactor, grainIso, guide }) => ({
   id: guide.id,
   name,
   kind: guide.kind,
   match,
   stabilized,
   cropFactor,
+  grainIso,
 }));
 
 /** True for supported cameras with in-body stabilisation. Looked up by id, so photos saved earlier get it too. */
 export function isStabilized(device: Device | null | undefined): boolean {
   return !!device && KNOWN_DEVICES.some((d) => d.id === device.id && d.stabilized);
+}
+
+/** See Model.grainIso. Looked up by id, so photos saved earlier get it too. */
+export function grainIso(device: Device | null | undefined): number | undefined {
+  return device ? KNOWN_DEVICES.find((d) => d.id === device.id)?.grainIso : undefined;
 }
 
 /**

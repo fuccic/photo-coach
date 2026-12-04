@@ -308,6 +308,16 @@ describe("solveFix keeps the exposure balanced", () => {
     expect(steps).toEqual(["Use a tripod, or brace on a wall"]);
   });
 
+  it("turns the ISO 400 daylight tip into a lower ISO, and a hand-holdable shutter in M", () => {
+    // "3rd Review-2": 1/100s at ISO 400 in daylight.
+    const av = solve("grain", rebel({ mode: "aperture", iso: 400, exposureTime: 1 / 100 }));
+    expect(av.fix.changes).toEqual([{ setting: "iso", from: 400, to: 100 }]);
+    const m = solve("grain", rebel({ mode: "manual", iso: 400, exposureTime: 1 / 100 }));
+    expect(m.fix.changes[0]).toEqual({ setting: "iso", from: 400, to: 200 });
+    expect(m.fix.changes[1]).toMatchObject({ setting: "shutter", from: 1 / 100 });
+    expect(m.fix.changes[1].to).toBeGreaterThan(1 / 100);
+  });
+
   it("goes slower than hand-holdable in M once ISO and the lens are maxed out, and says so", () => {
     const { fix } = solve("dark", rebel({ mode: "manual", iso: 1600, exposureTime: 1 / 30, fNumber: 3.5 }), [], stats(40));
     expect(fix.changes).toEqual([{ setting: "shutter", from: 1 / 30, to: 1 / 4 }]);

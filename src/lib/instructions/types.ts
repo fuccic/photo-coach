@@ -117,6 +117,11 @@ export type Model = {
    * Multiplies the lens's focal length into its 35mm equivalent when EXIF doesn't record one.
    */
   cropFactor?: number;
+  /**
+   * Lowest ISO whose grain shows when you zoom in, for older sensors where that is low. Photos at
+   * this ISO or above get a lower-ISO tip when the light allowed one (see checks.ts isoTip).
+   */
+  grainIso?: number;
   guide: Guide;
 };
 
