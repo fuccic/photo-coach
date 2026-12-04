@@ -15,6 +15,10 @@ export const canonRebelXt: Model = {
     make.startsWith("CANON") && ["CANON EOS DIGITAL REBEL XT", "CANON EOS 350D DIGITAL", "CANON EOS 350D", "CANON EOS KISS DIGITAL N"].includes(model),
   // APS-C sensor (22.2 × 14.8mm), so a 50mm lens frames like 80mm on full frame. Its EXIF has no 35mm-equivalent tag.
   cropFactor: 1.6,
+  // An early (2005) 8MP sensor: at ISO 400 grain shows in daylight shots once you zoom in, which the
+  // small preview the app measures hides. A photographer marked it on Rebel XT ISO 400 shots
+  // ("3rd Review-2", 1/100s f/13, Dec 2026).
+  grainIso: 400,
   guide: {
     id: "canon-eos-350d",
     kind: "camera",

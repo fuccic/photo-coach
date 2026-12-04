@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { findIssues, type Issue, type IssueKind } from "@/lib/analysis/checks";
+import { findIssues, findTip, type Issue, type IssueKind } from "@/lib/analysis/checks";
 import { GRID, type ImageStats } from "@/lib/analysis/measure";
 import type { Photo } from "./PhotosProvider";
 
@@ -8,6 +8,13 @@ export function usePhotoIssues(photo: Photo | undefined): Issue[] | null | undef
   const stats = photo?.stats;
   const meta = photo?.meta;
   return useMemo(() => (stats ? findIssues(stats, meta) : stats), [stats, meta]);
+}
+
+/** Advice for a photo with no problems (see findTip), or undefined. */
+export function usePhotoTip(photo: Photo | undefined): Issue | undefined {
+  const stats = photo?.stats;
+  const meta = photo?.meta;
+  return useMemo(() => (stats ? findTip(stats, meta) : undefined), [stats, meta]);
 }
 
 // Stroke paths on a 24px grid, drawn dark on the coloured badge.

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { DeviceIcon } from "@/components/DeviceLabel";
 import { ChangeLines, useFix } from "@/components/Fix";
 import { AreaIcon, BackIcon, NextIcon, TrashIcon } from "@/components/icons";
-import { AreaOverlay, IssueBadge, usePhotoIssues } from "@/components/Issues";
+import { AreaOverlay, IssueBadge, usePhotoIssues, usePhotoTip } from "@/components/Issues";
 import { PhotoThumb } from "@/components/PhotoThumb";
 import { PhotoTile } from "@/components/PhotoTile";
 import { usePhotos, type Photo } from "@/components/PhotosProvider";
@@ -272,6 +272,7 @@ function Problems({
 }) {
   const selected = issues ? (issues[picked] ?? issues[0]) : undefined;
   const solved = useFix(photo, selected, issues);
+  const tip = usePhotoTip(photo);
 
   if (issues === undefined) {
     return (
@@ -293,14 +294,34 @@ function Problems({
     );
   }
   if (!selected) {
-    return (
+    const good = (
       <div className="flex items-center gap-3 py-1">
         <IssueBadge kind="good" tone="good" size={44} />
         <div className="flex flex-col">
           <span className="text-2xl font-extrabold tracking-tight">Looks good</span>
-          <span className="text-[15px] text-muted">Nothing to change on this one.</span>
+          <span className="text-[15px] text-muted">{tip ? "One tip for next time." : "Nothing to change on this one."}</span>
         </div>
       </div>
+    );
+    if (!tip) return good;
+    return (
+      <section aria-label="Tip" className="flex flex-col gap-3">
+        {good}
+        <div className="flex flex-col gap-1.5 rounded-2xl bg-surface p-3.5">
+          <span className="flex items-center gap-2 text-[15px] font-bold">
+            <IssueBadge kind={tip.kind} tone="small" size={26} />
+            {tip.title}
+          </span>
+          <p className="text-[15px] leading-snug text-muted">{tip.why}</p>
+        </div>
+        <Link
+          href={`/photo/${photo.id}/fix/${tip.kind}`}
+          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-card-line bg-card text-lg font-bold hover:bg-surface"
+        >
+          Show me how
+          <NextIcon size={20} />
+        </Link>
+      </section>
     );
   }
 

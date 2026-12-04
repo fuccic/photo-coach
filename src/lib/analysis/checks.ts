@@ -1,4 +1,4 @@
-import { equivalentFocal, isStabilized } from "../devices";
+import { equivalentFocal, grainIso, isStabilized } from "../devices";
 import type { PhotoMeta } from "../exif";
 import { formatAperture, formatExposureComp, formatIso, formatShutter } from "../format";
 import { GRID, type ImageStats } from "./measure";
@@ -265,6 +265,38 @@ function grain(s: ImageStats, meta?: PhotoMeta): Issue | undefined {
     severity: s.noise >= GRAIN.big ? "big" : "small",
     title: s.noise >= GRAIN.big ? "Grainy" : "A bit grainy",
     why: why.join(" "),
+    area: tilesWhere(s, (t) => t.luma > 16 && t.luma < 110),
+  };
+}
+
+/**
+ * Advice for a photo with no problem found: not counted as a problem, so the photo still "Looks
+ * good", but shown with its fix. Today only the lower-ISO tip (see isoTip).
+ */
+export function findTip(stats: ImageStats, meta?: PhotoMeta): Issue | undefined {
+  return findIssues(stats, meta).length ? undefined : isoTip(stats, meta);
+}
+
+/**
+ * Grain the preview can't show. Older sensors (see Model.grainIso) show grain at ISO 400 when you
+ * zoom in, but the app measures a shrunk photo, often the 683 to 1536px preview inside a raw file,
+ * where it averages away. So go by the settings: grain-prone ISO in good light, where the shutter
+ * could have run at least a stop slower and still be hand-held at the lower ISO.
+ */
+function isoTip(s: ImageStats, meta?: PhotoMeta): Issue | undefined {
+  const from = grainIso(meta?.device);
+  const iso = meta?.iso;
+  const t = meta?.exposureTime;
+  if (from === undefined || iso === undefined || t === undefined || iso < from) return undefined;
+  // Flash sets its own light, and in S the camera would open the lens instead of slowing down.
+  if (meta?.flashFired === true || meta?.mode === "shutter") return undefined;
+  // A stop of room: on the 836 Rebel XT photos of the Dec 2026 check (all ISO 400), 353 had it.
+  if (t * 2 > handHeldLimit(meta) * 1.01) return undefined;
+  return {
+    kind: "grain",
+    severity: "small",
+    title: "Lower ISO next time",
+    why: `${formatIso(iso)} shows grain on this camera when you zoom in. There was enough light for a lower ISO.`,
     area: tilesWhere(s, (t) => t.luma > 16 && t.luma < 110),
   };
 }
