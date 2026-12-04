@@ -8,6 +8,7 @@ import { ChangeLines, useFix } from "@/components/Fix";
 import { AreaIcon, BackIcon, NextIcon, TrashIcon } from "@/components/icons";
 import { AreaOverlay, IssueBadge, usePhotoIssues } from "@/components/Issues";
 import { PhotoThumb } from "@/components/PhotoThumb";
+import { PhotoTile } from "@/components/PhotoTile";
 import { usePhotos, type Photo } from "@/components/PhotosProvider";
 import { SettingChips } from "@/components/SettingChips";
 import { TopBar } from "@/components/TopBar";
@@ -90,14 +91,23 @@ function Review({ id }: { id: string }) {
   const facts = [meta?.device?.name ?? (meta ? "Unknown camera" : undefined), ...details.map((d) => d.value)].filter(Boolean);
 
   return (
-    <main className="flex grow flex-col md:grid md:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] md:items-start md:gap-8 md:px-4 md:pt-6 md:pb-8">
+    <main className="flex grow flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] md:items-start md:gap-8 md:pt-6 md:pb-8 xl:gap-10">
+      <div className="md:@container">
       <div
         // On phones the photo box takes the photo's own shape (plus room for the bar and chips), up to 58% of the screen.
-        style={photo.stats ? ({ "--fit-h": `calc(min(100vw, 480px) * ${(photo.stats.height / photo.stats.width).toFixed(3)} + 6.25rem)` } as React.CSSProperties) : undefined}
-        className="relative h-[min(58dvh,var(--fit-h,58dvh))] min-h-[300px] overflow-hidden bg-[#1a1916] md:h-[calc(100dvh-8rem)] md:min-h-[420px] md:rounded-[24px]">
+        // On wider screens it fills the column's width, unless that would run past the bottom of the screen.
+        style={
+          photo.stats
+            ? ({
+                "--fit-h": `calc(min(100vw, 480px) * ${(photo.stats.height / photo.stats.width).toFixed(3)} + 6.25rem)`,
+                "--ratio": (photo.stats.height / photo.stats.width).toFixed(3),
+              } as React.CSSProperties)
+            : undefined
+        }
+        className="relative h-[min(58dvh,var(--fit-h,58dvh))] min-h-[300px] overflow-hidden bg-[#1a1916] md:h-[min(calc(100dvh-7rem),calc(100cqw*var(--ratio,0.75)))] md:min-h-[420px] md:rounded-[28px]">
         {/* The same photo, blurred, fills the space around it instead of black bars. */}
         {photo.previewUrl && <PhotoThumb photo={photo} className="absolute inset-0 size-full scale-110 opacity-60 blur-2xl" />}
-        <div className="absolute inset-x-0 top-11 bottom-14 md:inset-y-16">
+        <div className="absolute inset-x-0 top-11 bottom-14 md:inset-0">
           <PhotoThumb photo={photo} fit="contain" className="size-full" />
           {showArea && selected && photo.stats && <AreaOverlay stats={photo.stats} area={selected.area} />}
         </div>
@@ -143,7 +153,9 @@ function Review({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="relative -mt-5 flex grow flex-col gap-4 rounded-t-[24px] bg-bg px-4 pt-2.5 pb-8 md:sticky md:top-20 md:mt-0 md:grow-0 md:rounded-[24px] md:border md:border-card-line md:bg-card md:p-5">
+      </div>
+
+      <div className="relative -mt-5 flex grow flex-col gap-4 rounded-t-[24px] bg-bg px-4 pt-2.5 pb-8 md:sticky md:top-22 md:mt-0 md:grow-0 md:rounded-[28px] md:border md:border-card-line md:bg-card md:p-6">
         <span aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-line md:hidden" />
         <Problems
           photo={photo}
@@ -173,6 +185,27 @@ function Review({ id }: { id: string }) {
             </span>
             {meta?.lens && <span className="truncate">{meta.lens}</span>}
           </div>
+        )}
+
+        {sequence.length > 1 && (
+          <nav aria-label={inBatch ? "Photos you just added" : "Your photos"} className="hidden flex-col gap-2 border-t border-card-line pt-4 md:flex">
+            <span className="text-sm font-bold text-muted">{inBatch ? "Just added" : "Library"}</span>
+            <ul className="grid grid-cols-4 gap-2">
+              {sequence.slice(0, 12).map((sid) => {
+                const p = photos.find((x) => x.id === sid);
+                if (!p) return null;
+                return (
+                  <li key={sid}>
+                    <PhotoTile
+                      photo={p}
+                      small
+                      className={`aspect-square w-full rounded-xl ${sid === id ? "ring-3 ring-accent ring-offset-2 ring-offset-card" : "opacity-85 hover:opacity-100"}`}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
         )}
       </div>
     </main>

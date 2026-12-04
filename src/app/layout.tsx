@@ -23,7 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={`${dmSans.variable} ${dmMono.variable} font-sans antialiased`}>
         <PhotosProvider>
           <DesktopHeader />
-          <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-6xl md:px-4">{children}</div>
+          <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col md:min-h-[calc(100dvh-4rem)] md:max-w-[1680px] md:px-6 lg:px-10">{children}</div>
           <DropZone />
         </PhotosProvider>
       </body>

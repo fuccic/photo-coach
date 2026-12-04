@@ -25,8 +25,8 @@ export default function Library() {
 
   return (
     <>
-      <main className="flex grow flex-col gap-4 px-4 pt-14 pb-4 md:pt-8">
-        <h1 className="mx-2 text-[30px] font-extrabold tracking-tight">Library</h1>
+      <main className="flex grow flex-col gap-4 px-4 pt-14 pb-4 md:gap-6 md:px-0 md:pt-8 md:pb-12">
+        <h1 className="mx-2 text-[30px] font-extrabold tracking-tight md:mx-0 md:text-5xl">Library</h1>
 
         {!ready ? null : photos.length === 0 ? (
           <AddPhotosButton className="mx-2 flex h-40 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-line text-muted">
@@ -36,7 +36,7 @@ export default function Library() {
         ) : (
           <>
             {filters.length > 2 && (
-              <div role="group" aria-label="Filter photos" className="flex flex-wrap gap-2 px-2">
+              <div role="group" aria-label="Filter photos" className="flex flex-wrap gap-2 px-2 md:px-0">
                 {filters.map((f) => {
                   const on = f.id === filter;
                   return (
@@ -53,10 +53,10 @@ export default function Library() {
                 })}
               </div>
             )}
-            <ul className="grid grid-cols-3 gap-1.5 md:grid-cols-5 md:gap-3 lg:grid-cols-6">
+            <ul className="grid grid-cols-3 gap-1.5 md:grid-cols-4 md:gap-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
               {shown.map((p) => (
                 <li key={p.id}>
-                  <PhotoTile photo={p} small className="aspect-square w-full rounded-xl md:rounded-2xl" />
+                  <PhotoTile photo={p} className="aspect-square w-full rounded-xl md:rounded-[20px]" small="phone" />
                 </li>
               ))}
             </ul>
