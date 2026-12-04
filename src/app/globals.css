@@ -13,6 +13,10 @@
   --color-warn: #f5a524;
   --color-info: #8ec1ee;
   --color-good: #6fd39a;
+  --color-card: #ffffff;
+  --color-card-line: #f0dccb;
+  --color-sun-light: #ffd9a0;
+  --color-sun-mid: #f6a04d;
   --font-sans: var(--font-dm-sans), system-ui, sans-serif;
   --font-mono: var(--font-dm-mono), ui-monospace, monospace;
 }
@@ -25,4 +29,21 @@ html {
 body {
   background: var(--color-bg);
   color: var(--color-ink);
+}
+
+/* The sunset band at the top of Home and the fix screen. */
+.sunset {
+  background: linear-gradient(170deg, var(--color-sun-light) 0%, var(--color-sun-mid) 55%, var(--color-accent) 130%);
+}
+
+.sunset-soft {
+  background: linear-gradient(170deg, var(--color-sun-light) 0%, var(--color-sun-mid) 120%);
+}
+
+/* Sideways photo strips scroll without a visible bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

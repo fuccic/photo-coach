@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AddPhotosButton } from "./AddPhotosButton";
 import { AddPhotoIcon } from "./icons";
+import { Logo } from "./Logo";
 
 const TABS = [
   { href: "/", label: "Home" },
@@ -16,7 +17,8 @@ export function DesktopHeader() {
   return (
     <header className="sticky top-0 z-10 hidden border-b border-line bg-bg/95 backdrop-blur md:block">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-8">
-        <Link href="/" className="text-xl font-bold tracking-tight">
+        <Link href="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+          <Logo size={30} />
           Photo Coach
         </Link>
         <nav aria-label="Main" className="flex gap-1">

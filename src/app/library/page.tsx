@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { AddPhotosButton } from "@/components/AddPhotosButton";
 import { BottomNav } from "@/components/BottomNav";
 import { PlusIcon } from "@/components/icons";
-import { PhotoThumb } from "@/components/PhotoThumb";
+import { PhotoTile } from "@/components/PhotoTile";
 import { usePhotos } from "@/components/PhotosProvider";
 
 const UNKNOWN = "unknown";
@@ -27,7 +26,7 @@ export default function Library() {
   return (
     <>
       <main className="flex grow flex-col gap-4 px-4 pt-14 pb-4 md:pt-8">
-        <h1 className="mx-2 text-[26px] font-bold">Library</h1>
+        <h1 className="mx-2 text-[30px] font-extrabold tracking-tight">Library</h1>
 
         {!ready ? null : photos.length === 0 ? (
           <AddPhotosButton className="mx-2 flex h-40 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-line text-muted">
@@ -46,7 +45,7 @@ export default function Library() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => setFilter(f.id)}
-                      className={`min-h-10 rounded-full px-3.5 text-sm font-medium ${on ? "bg-ink text-bg" : "bg-surface text-ink"}`}
+                      className={`min-h-10 rounded-full px-3.5 text-sm font-medium ${on ? "bg-ink text-bg" : "border border-card-line bg-card text-ink"}`}
                     >
                       {f.label}
                     </button>
@@ -57,9 +56,7 @@ export default function Library() {
             <ul className="grid grid-cols-3 gap-1.5 md:grid-cols-5 md:gap-3 lg:grid-cols-6">
               {shown.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/photo/${p.id}`} aria-label={p.fileName} className="block overflow-hidden rounded-xl">
-                    <PhotoThumb photo={p} className="aspect-square w-full" />
-                  </Link>
+                  <PhotoTile photo={p} small className="aspect-square w-full rounded-xl md:rounded-2xl" />
                 </li>
               ))}
             </ul>
