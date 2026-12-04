@@ -25,10 +25,10 @@ export default function Upload() {
           </AddPhotosButton>
         }
       >
-        <h1 className="text-[22px] font-bold">{batch.length === 1 ? "1 photo" : `${batch.length} photos`}</h1>
+        <h1 className="text-[22px] font-bold md:text-[34px] md:font-extrabold md:tracking-tight">{batch.length === 1 ? "1 photo" : `${batch.length} photos`}</h1>
       </TopBar>
 
-      <main className="flex grow flex-col gap-3 px-6 pt-2 pb-6 md:grid md:grow-0 md:grid-cols-2 md:content-start lg:grid-cols-3">
+      <main className="flex grow flex-col gap-3 px-6 pt-2 pb-6 md:grid md:grow-0 md:grid-cols-2 md:content-start md:gap-4 md:px-0 lg:grid-cols-3 2xl:grid-cols-4">
         {batch.length === 0 && (
           <AddPhotosButton className="flex h-40 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-line text-muted">
             <PlusIcon size={32} />
@@ -36,8 +36,8 @@ export default function Upload() {
           </AddPhotosButton>
         )}
         {batch.map((p) => (
-          <article key={p.id} className="flex items-center gap-3.5 rounded-[20px] border border-card-line bg-card p-3">
-            <PhotoThumb photo={p} className="size-21 shrink-0 rounded-xl" />
+          <article key={p.id} className="flex items-center gap-3.5 rounded-[20px] border border-card-line bg-card p-3 md:gap-5 md:p-4">
+            <PhotoThumb photo={p} className="size-21 shrink-0 rounded-xl md:size-28 md:rounded-2xl" />
             <div className="flex min-w-0 grow flex-col gap-2">
               <DeviceLabel device={p.meta?.device} className="text-[13px] text-muted" />
               {!p.meta ? (
@@ -57,7 +57,7 @@ export default function Upload() {
       </main>
 
       {batch.length > 0 && (
-        <div className="sticky bottom-0 bg-linear-to-t from-bg from-70% to-transparent px-6 pt-6 pb-8 md:static md:flex md:justify-end md:pt-2">
+        <div className="sticky bottom-0 bg-linear-to-t from-bg from-70% to-transparent px-6 pt-6 pb-8 md:static md:flex md:justify-end md:px-0 md:pt-4">
           <Link
             href={`/photo/${batch[0].id}`}
             aria-disabled={reading}

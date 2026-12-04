@@ -8,6 +8,7 @@ import { ChangeLines, DeviceDiagram, useFix } from "@/components/Fix";
 import { BackIcon, NextIcon } from "@/components/icons";
 import { IssueBadge, usePhotoIssues } from "@/components/Issues";
 import { usePhotos } from "@/components/PhotosProvider";
+import { PhotoThumb } from "@/components/PhotoThumb";
 import { TopBar } from "@/components/TopBar";
 import { stepsFor } from "@/lib/fixes/steps";
 
@@ -51,8 +52,15 @@ function FixSteps({ id, kind }: { id: string; kind: string }) {
   const last = at === steps.length - 1;
 
   return (
-    <main className="flex grow flex-col pb-8 md:px-4 md:pt-6">
-      <header className="sunset-soft flex flex-col gap-2 px-3 pt-10 pb-5 md:rounded-[24px] md:px-6 md:pt-4">
+    <main className="flex grow flex-col pb-8 md:pt-6 md:pb-12">
+      <header className="sunset-soft relative flex flex-col gap-2 overflow-hidden px-3 pt-10 pb-5 md:min-h-56 md:rounded-[32px] md:px-8 md:pt-6 md:pb-8 md:pr-[min(40%,420px)]">
+        <Link
+          href={back}
+          aria-label="Back to the photo"
+          className="absolute top-6 right-6 bottom-6 hidden w-[min(34%,360px)] overflow-hidden rounded-[22px] shadow-[0_8px_24px_rgba(120,40,0,0.25)] md:block"
+        >
+          <PhotoThumb photo={photo} className="size-full" />
+        </Link>
         <div className="flex items-center gap-1">
           <Link href={back} aria-label="Back" className="flex size-11 items-center justify-center">
             <BackIcon />
@@ -60,13 +68,13 @@ function FixSteps({ id, kind }: { id: string; kind: string }) {
           <DeviceLabel device={device} className="text-[15px] font-medium" />
         </div>
         <div className="px-3">
-          <ChangeLines fix={fix} size="lg" onSun />
+          <ChangeLines fix={fix} size="xl" onSun />
         </div>
       </header>
 
-      <div className="flex grow flex-col gap-5 px-4 pt-4 md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)] md:items-start md:gap-8 md:px-0 md:pt-6">
+      <div className="flex grow flex-col gap-5 px-4 pt-4 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(360px,1fr)] md:items-stretch md:gap-10 md:px-0 md:pt-8">
         {guide.diagram && (
-          <div className="rounded-[20px] border border-card-line bg-card px-3 pt-4 pb-3">
+          <div className="flex items-center justify-center rounded-[20px] border border-card-line bg-card px-3 pt-4 pb-3 md:rounded-[28px] md:p-10">
             <DeviceDiagram
               diagram={guide.diagram}
               active={step?.control}
@@ -75,7 +83,7 @@ function FixSteps({ id, kind }: { id: string; kind: string }) {
           </div>
         )}
 
-        <div className="flex grow flex-col gap-4">
+        <div className="flex grow flex-col gap-4 md:justify-center md:gap-6">
           {steps.length > 1 && (
             <ol aria-label="Steps" className="flex gap-1.5">
               {steps.map((s, i) => (
@@ -96,7 +104,7 @@ function FixSteps({ id, kind }: { id: string; kind: string }) {
 
           {step ? (
             <div aria-live="polite" className="flex flex-col gap-1.5 px-1">
-              <p className="text-[26px] leading-tight font-extrabold tracking-tight">
+              <p className="text-[26px] leading-tight font-extrabold tracking-tight md:text-4xl xl:text-5xl">
                 {step.text}
                 {step.assumed && (
                   <span aria-label="not yet checked on this model" className="text-muted">
@@ -104,7 +112,7 @@ function FixSteps({ id, kind }: { id: string; kind: string }) {
                   </span>
                 )}
               </p>
-              <p className="text-sm text-muted">
+              <p className="text-sm text-muted md:text-lg">
                 Step {at + 1} of {steps.length}
                 {!last && ` · Next: ${steps[at + 1].text}`}
               </p>

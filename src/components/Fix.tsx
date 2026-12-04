@@ -21,8 +21,8 @@ export function useFix(
 }
 
 /** "ISO 100 → 800", one line per change, or the goal when there's nothing to dial in. */
-export function ChangeLines({ fix, size = "md", onSun = false }: { fix: Fix; size?: "md" | "lg"; onSun?: boolean }) {
-  const text = size === "lg" ? "text-[28px]" : "text-[22px]";
+export function ChangeLines({ fix, size = "md", onSun = false }: { fix: Fix; size?: "md" | "lg" | "xl"; onSun?: boolean }) {
+  const text = { md: "text-[22px]", lg: "text-[28px]", xl: "text-[28px] md:text-5xl" }[size];
   // On the sunset band the accent colour is too close to the background, so the new value is set in ink.
   const toClass = onSun ? "font-bold text-ink" : "font-medium text-accent-ink";
   const fromClass = onSun ? "text-ink/65" : "text-muted";
@@ -61,8 +61,8 @@ const EDGE = "#4a4f58";
 export function DeviceDiagram({ diagram, active, label }: { diagram: Diagram; active?: string; label: string }) {
   const lit = active ? diagram.controls[active] : undefined;
   return (
-    <figure className="flex flex-col items-center gap-2">
-      <svg role="img" aria-label={label} viewBox="0 0 320 200" className="h-auto w-full max-w-[400px]">
+    <figure className="flex w-full flex-col items-center gap-2">
+      <svg role="img" aria-label={label} viewBox="0 0 320 200" className="h-auto w-full max-w-[400px] md:max-w-[640px]">
         {diagram.body === "camera-back" ? <CameraBody /> : <PhoneBody />}
         {Object.entries(diagram.controls).map(([id, c]) => (
           <ControlShape key={id} c={c} on={id === active} />

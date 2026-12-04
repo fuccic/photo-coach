@@ -16,7 +16,7 @@ export function DesktopHeader() {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-10 hidden border-b border-line bg-bg/95 backdrop-blur md:block">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-8">
+      <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-8 px-6 lg:px-10">
         <Link href="/" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
           <Logo size={30} />
           Photo Coach
