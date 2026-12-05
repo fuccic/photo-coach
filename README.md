@@ -85,7 +85,7 @@ npm test           # unit tests (EXIF reading, device detection, formatting)
 npm run lint && npm run typecheck && npm run build
 ```
 
-Built with Next.js, TypeScript and Tailwind. Photos are saved in the browser (IndexedDB, see `src/lib/photoStore.ts`), so they are still there after closing the tab, but only in that browser on that device. There are no accounts and nothing is uploaded. Test photos in `test/fixtures/` are small synthetic files with hand-written EXIF, not real camera output.
+Built with Next.js, TypeScript and Tailwind. Photos are saved in the browser (IndexedDB, see `src/lib/photoStore.ts`), so they are still there after closing the tab, but only in that browser on that device. There are no accounts and photos are never uploaded. The one thing that leaves the browser is a "Not right? Tell us" report, sent only when someone taps Send: the app's measurements, camera settings, its verdict and their correction (no photo, file name, date or location). Test photos in `test/fixtures/` are small synthetic files with hand-written EXIF, not real camera output.
 
 - `src/lib/exif.ts`: reads EXIF with [exifr](https://github.com/MikeKovarik/exifr) into a `PhotoMeta`.
 - `src/lib/heifExif.ts`: fallback EXIF locator for HEIC files exifr can't read (files written by libheif-based tools).
@@ -93,3 +93,4 @@ Built with Next.js, TypeScript and Tailwind. Photos are saved in the browser (In
 - `src/lib/devices.ts`: maps EXIF Make/Model to supported devices.
 - `src/lib/preview.ts`: makes a viewable preview (HEIC is converted in the browser, except on Safari which shows it natively).
 - `src/app/`: the screens.
+- `src/lib/feedback.ts`, `src/app/api/feedback/route.ts`: "Not right? Tell us" reports, saved as private JSON files in the Vercel project's Blob store (`feedback/YYYY-MM-DD/*.json`). Setup once: create a Blob store (private) in the Vercel dashboard under Storage and connect it to the project, which adds `BLOB_READ_WRITE_TOKEN`, then redeploy. Without it the Send button says it couldn't send. To read the reports: `vercel env pull .env.local` then `node --env-file=.env.local scripts/pull-feedback.mjs`, which writes `feedback/all.json`.

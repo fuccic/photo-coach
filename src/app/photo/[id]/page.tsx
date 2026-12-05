@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { DeviceIcon } from "@/components/DeviceLabel";
+import { Feedback } from "@/components/Feedback";
 import { ChangeLines, useFix } from "@/components/Fix";
 import { AreaIcon, BackIcon, NextIcon, TrashIcon } from "@/components/icons";
 import { AreaOverlay, IssueBadge, usePhotoIssues, usePhotoTip } from "@/components/Issues";
@@ -48,6 +49,7 @@ function Review({ id }: { id: string }) {
   const index = sequence.indexOf(id);
   const photo = photos.find((p) => p.id === id);
   const issues = usePhotoIssues(photo);
+  const tip = usePhotoTip(photo);
   const [picked, setPicked] = useState(0);
   const [showArea, setShowArea] = useState(false);
 
@@ -166,6 +168,7 @@ function Review({ id }: { id: string }) {
             setShowArea(false);
           }}
         />
+        {issues && <Feedback photo={photo} issues={issues} tip={tip} />}
 
         {photo.unsaved && (
           <p className="rounded-[18px] bg-warn/25 p-4 text-[15px]">Not saved: this browser is out of space. It will be gone when you close the tab.</p>
